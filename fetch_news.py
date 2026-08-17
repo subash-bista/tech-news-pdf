@@ -31,6 +31,19 @@ def get_top_stories(n=NUM_STORIES):
     return stories
 
 
+def clean_text(text):
+    """Replace characters the built-in PDF font can't render with ASCII equivalents."""
+    replacements = {
+        "\u2014": "-", "\u2013": "-",  # em dash, en dash
+        "\u2018": "'", "\u2019": "'",  # curly single quotes
+        "\u201c": '"', "\u201d": '"',  # curly double quotes
+        "\u2026": "...",               # ellipsis
+    }
+    for bad, good in replacements.items():
+        text = text.replace(bad, good)
+    return text.encode("latin-1", errors="replace").decode("latin-1")
+
+
 def build_pdf(stories, filename):
     pdf = FPDF()
     pdf.add_page()
@@ -42,12 +55,12 @@ def build_pdf(stories, filename):
     for i, story in enumerate(stories, start=1):
         pdf.set_x(pdf.l_margin)
         pdf.set_font("Helvetica", "B", 12)
-        pdf.multi_cell(0, 7, f"{i}. {story['title']}")
+        pdf.multi_cell(0, 7, clean_text(f"{i}. {story['title']}"))
 
         pdf.set_x(pdf.l_margin)
         pdf.set_font("Helvetica", size=10)
         pdf.set_text_color(0, 0, 200)
-        pdf.multi_cell(0, 6, story["url"])
+        pdf.multi_cell(0, 6, clean_text(story["url"]))
         pdf.set_text_color(0, 0, 0)
 
         pdf.set_x(pdf.l_margin)
