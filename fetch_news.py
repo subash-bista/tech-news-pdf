@@ -45,27 +45,80 @@ def clean_text(text):
 
 
 def build_pdf(stories, filename):
-    pdf = FPDF()
+    ACCENT = (232, 93, 4)      # warm orange accent
+    DARK = (25, 25, 30)        # near-black text
+    GRAY = (110, 110, 120)     # muted meta text
+    LINK = (30, 80, 200)       # link blue
+    CARD_BG = (247, 247, 249)  # light card background
+
+    class NewsPDF(FPDF):
+        def footer(self):
+            self.set_y(-15)
+            self.set_font("Helvetica", "I", 8)
+            self.set_text_color(*GRAY)
+            self.cell(0, 10, f"Page {self.page_no()}", align="C")
+
+    pdf = NewsPDF()
+    pdf.set_auto_page_break(auto=True, margin=20)
     pdf.add_page()
-    pdf.set_font("Helvetica", "B", 16)
-    pdf.cell(0, 10, f"Top Tech News - {date.today().strftime('%B %d, %Y')}", ln=True)
-    pdf.set_font("Helvetica", size=11)
-    pdf.ln(4)
 
+    # --- Header banner ---
+    pdf.set_fill_color(*ACCENT)
+    pdf.rect(0, 0, pdf.w, 32, style="F")
+    pdf.set_xy(0, 8)
+    pdf.set_text_color(255, 255, 255)
+    pdf.set_font("Helvetica", "B", 20)
+    pdf.cell(0, 10, "TOP TECH NEWS", align="C", ln=True)
+    pdf.set_font("Helvetica", "", 11)
+    pdf.cell(0, 8, date.today().strftime("%A, %B %d, %Y"), align="C", ln=True)
+    pdf.set_y(40)
+
+    # --- Story cards ---
     for i, story in enumerate(stories, start=1):
-        pdf.set_x(pdf.l_margin)
+        title = clean_text(story["title"])
+        url = clean_text(story["url"])
+        meta = f"{story['score']} points   |   {story['comments']} comments"
+
+        # measure how tall this card needs to be before drawing the background
         pdf.set_font("Helvetica", "B", 12)
-        pdf.multi_cell(0, 7, clean_text(f"{i}. {story['title']}"))
+        title_lines = pdf.multi_cell(0, 6, title, dry_run=True, output="LINES")
+        card_h = 8 + len(title_lines) * 6 + 5 + 6 + 5  # padding + title + url + meta + padding
 
-        pdf.set_x(pdf.l_margin)
-        pdf.set_font("Helvetica", size=10)
-        pdf.set_text_color(0, 0, 200)
-        pdf.multi_cell(0, 6, clean_text(story["url"]))
-        pdf.set_text_color(0, 0, 0)
+        if pdf.get_y() + card_h > pdf.page_break_trigger:
+            pdf.add_page()
 
-        pdf.set_x(pdf.l_margin)
-        pdf.cell(0, 6, f"Score: {story['score']} | Comments: {story['comments']}", ln=True)
-        pdf.ln(3)
+        card_top = pdf.get_y()
+        pdf.set_fill_color(*CARD_BG)
+        pdf.rect(pdf.l_margin, card_top, pdf.w - pdf.l_margin - pdf.r_margin, card_h, style="F")
+
+        # rank badge
+        badge_size = 9
+        pdf.set_fill_color(*ACCENT)
+        pdf.ellipse(pdf.l_margin + 4, card_top + 5, badge_size, badge_size, style="F")
+        pdf.set_xy(pdf.l_margin + 4, card_top + 5)
+        pdf.set_text_color(255, 255, 255)
+        pdf.set_font("Helvetica", "B", 9)
+        pdf.cell(badge_size, badge_size, str(i), align="C")
+
+        text_x = pdf.l_margin + 18
+        text_w = pdf.w - pdf.r_margin - text_x
+
+        pdf.set_xy(text_x, card_top + 5)
+        pdf.set_text_color(*DARK)
+        pdf.set_font("Helvetica", "B", 12)
+        pdf.multi_cell(text_w, 6, title)
+
+        pdf.set_x(text_x)
+        pdf.set_font("Helvetica", size=9)
+        pdf.set_text_color(*LINK)
+        pdf.multi_cell(text_w, 5, url)
+
+        pdf.set_x(text_x)
+        pdf.set_font("Helvetica", "I", 9)
+        pdf.set_text_color(*GRAY)
+        pdf.cell(text_w, 5, meta)
+
+        pdf.set_y(card_top + card_h + 4)
 
     pdf.output(filename)
 
