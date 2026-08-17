@@ -1,0 +1,25 @@
+name: Tech News PDF
+
+on:
+  schedule:
+    # Runs 1:15 UTC = 7:00 AM Nepal time, every Monday and Thursday
+    - cron: '15 1 * * 1,4'
+  workflow_dispatch: {}
+
+jobs:
+  send-news:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - run: pip install -r requirements.txt
+
+      - run: python fetch_news.py
+        env:
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
